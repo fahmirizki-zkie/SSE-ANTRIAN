@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Voice TTS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 20px;
+            padding: 2rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: #f1f5f9;
+            margin-bottom: 1rem;
+        }
+
+        .info {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            color: #cbd5e1;
+        }
+
+        .voice-list {
+            list-style: none;
+        }
+
+        .voice-item {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .voice-info {
+            flex: 1;
+        }
+
+        .voice-name {
+            font-weight: 600;
+            color: #f1f5f9;
+            font-size: 1.1rem;
+        }
+
+        .voice-lang {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        .badge-local {
+            background: rgba(34, 197, 94, 0.2);
+            color: #86efac;
+        }
+
+        .badge-default {
+            background: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+        }
+
+        .badge-id {
+            background: rgba(234, 179, 8, 0.2);
+            color: #fde047;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            color: #f1f5f9;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            transform: translateY(-2px);
+        }
+
+        .test-section {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.5);
+            color: #f1f5f9;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.5);
+            color: #f1f5f9;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .loading {
+            text-align: center;
+            color: #94a3b8;
+            padding: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Test Voice TTS</h1>
+        
+        <div class="info">
+            <strong>Web Speech API</strong> menggunakan voice engine dari operating system Anda.
+            Browser akan menampilkan semua voice yang ter-install di sistem.
+        </div>
+
+        <div id="loading" class="loading">
+            Loading voices...
+        </div>
+
+        <ul class="voice-list" id="voiceList" style="display:none;"></ul>
+
+        <div class="test-section">
+            <h2 style="color: #f1f5f9; margin-bottom: 1rem;">Test Voice</h2>
+            
+            <label style="display: block; margin-bottom: 0.5rem; color: #cbd5e1;">Pilih Voice:</label>
+            <select id="voiceSelect"></select>
+
+            <label style="display: block; margin-bottom: 0.5rem; color: #cbd5e1;">Teks yang dibaca:</label>
+            <input type="text" id="testText" value="Nomor antrian 5. Budi, silakan masuk." placeholder="Ketik teks di sini">
+
+            <button class="btn" onclick="testVoice()" style="width: 100%; padding: 1rem; font-size: 1rem;">
+                🔊 Test Voice
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let voices = [];
+
+        function loadVoices() {
+            voices = speechSynthesis.getVoices();
+            
+            if (voices.length === 0) {
+                setTimeout(loadVoices, 100);
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('voiceList').style.display = 'block';
+
+            const voiceList = document.getElementById('voiceList');
+            const voiceSelect = document.getElementById('voiceSelect');
+
+            voiceList.innerHTML = '';
+            voiceSelect.innerHTML = '';
+
+            // Sorting: Indonesia dulu, lalu alphabetical
+            voices.sort((a, b) => {
+                if (a.lang.includes('id') && !b.lang.includes('id')) return -1;
+                if (!a.lang.includes('id') && b.lang.includes('id')) return 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            voices.forEach((voice, index) => {
+                // List display
+                const li = document.createElement('li');
+                li.className = 'voice-item';
+                
+                let badges = '';
+                if (voice.localService) {
+                    badges += '<span class="badge badge-local">Local</span>';
+                }
+                if (voice.default) {
+                    badges += '<span class="badge badge-default">Default</span>';
+                }
+                if (voice.lang.includes('id') || voice.lang.includes('ID')) {
+                    badges += '<span class="badge badge-id">🇮🇩 Indonesia</span>';
+                }
+
+                li.innerHTML = `
+                    <div class="voice-info">
+                        <div class="voice-name">${voice.name} ${badges}</div>
+                        <div class="voice-lang">Lang: ${voice.lang}</div>
+                    </div>
+                    <button class="btn" onclick="testSpecificVoice(${index})">Test</button>
+                `;
+                voiceList.appendChild(li);
+
+                // Select dropdown
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                if (voice.lang.includes('id') || voice.lang.includes('ID')) {
+                    option.selected = true;
+                }
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        function testSpecificVoice(index) {
+            const text = "Nomor antrian 5. Budi, silakan masuk.";
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.voice = voices[index];
+            utterance.rate = 0.85;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function testVoice() {
+            const voiceIndex = document.getElementById('voiceSelect').value;
+            const text = document.getElementById('testText').value;
+
+            if (!text) {
+                alert('Masukkan teks yang ingin dibaca!');
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.voice = voices[voiceIndex];
+            utterance.rate = 0.85;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Load voices
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+    </script>
+</body>
+</html>
